@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kan jeg trimme sparkesykkelen min?</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #181b22;
+    --card2: #1f232c;
+    --accent: #34d399;
+    --accent2: #38bdf8;
+    --warn: #fbbf24;
+    --danger: #f87171;
+    --text: #e6e8ec;
+    --muted: #98a0ad;
+    --line: #2a2f3a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #1b2433 0%, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px 80px;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 24px; }
+  h1 { font-size: 1.7rem; margin: 0 0 6px; }
+  .sub { color: var(--muted); font-size: 0.95rem; }
+  .search {
+    position: relative;
+    margin: 22px 0 14px;
+  }
+  input[type="text"] {
+    width: 100%;
+    padding: 16px 18px;
+    font-size: 1.05rem;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--accent2); }
+  .suggestions {
+    list-style: none; margin: 6px 0 0; padding: 6px;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; position: absolute; width: 100%; z-index: 10;
+    max-height: 280px; overflow-y: auto;
+  }
+  .suggestions li {
+    padding: 11px 12px; border-radius: 8px; cursor: pointer; font-size: 0.97rem;
+  }
+  .suggestions li:hover, .suggestions li.active { background: var(--card2); }
+  .suggestions .brand { color: var(--muted); font-size: 0.8rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 18px; }
+  .chip {
+    background: var(--card2); border: 1px solid var(--line); color: var(--muted);
+    padding: 7px 12px; border-radius: 999px; font-size: 0.82rem; cursor: pointer;
+  }
+  .chip:hover { color: var(--text); border-color: var(--accent2); }
+  .result { display: none; }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 18px; padding: 22px; margin-bottom: 16px;
+  }
+  .model-name { font-size: 1.35rem; font-weight: 700; margin: 0 0 2px; }
+  .model-brand { color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 14px; border-radius: 999px; font-weight: 600; font-size: 0.92rem;
+    margin-bottom: 14px;
+  }
+  .badge.yes { background: rgba(52,211,153,.14); color: var(--accent); }
+  .badge.partial { background: rgba(251,191,36,.14); color: var(--warn); }
+  .badge.no { background: rgba(248,113,113,.14); color: var(--danger); }
+  .spec { display: flex; gap: 12px; flex-wrap: wrap; margin: 10px 0 4px; }
+  .spec div {
+    background: var(--card2); border-radius: 10px; padding: 10px 14px; flex: 1; min-width: 120px;
+  }
+  .spec .label { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: .04em; }
+  .spec .val { font-size: 1.05rem; font-weight: 600; margin-top: 2px; }
+  .spec .trimmed { background: rgba(52,211,153,.12); border: 1px solid rgba(52,211,153,.35); }
+  .spec .trimmed .val { color: var(--accent); }
+  h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 8px; }
+  ol, ul { margin: 0; padding-left: 20px; }
+  ol li, ul li { margin-bottom: 8px; line-height: 1.45; }
+  .method { border-left: 3px solid var(--accent2); padding-left: 14px; margin-bottom: 16px; }
+  .method h4 { margin: 0 0 4px; font-size: 1rem; }
+  ol.steps { counter-reset: step; list-style: none; padding-left: 0; }
+  ol.steps li {
+    counter-increment: step; position: relative; padding: 4px 0 10px 42px; line-height: 1.5;
+    border-bottom: 1px solid var(--line);
+  }
+  ol.steps li:last-child { border-bottom: none; }
+  ol.steps li::before {
+    content: counter(step); position: absolute; left: 0; top: 2px;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: rgba(52,211,153,.15); color: var(--accent);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem;
+  }
+  .tag { font-size: 0.74rem; color: var(--muted); }
+  .legal {
+    background: rgba(248,113,113,.08); border: 1px solid rgba(248,113,113,.3);
+    border-radius: 14px; padding: 16px; font-size: 0.88rem; color: #fca5a5; line-height: 1.5;
+    margin-bottom: 16px;
+  }
+  .legal b { color: #fecaca; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px; }
+  footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 30px; line-height: 1.6; }
+  a { color: var(--accent2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🛴 Kan jeg trimme sparkesykkelen min?</h1>
+    <div class="sub">Skriv inn modellen din, så får du vite om — og hvordan — den kan trimmes.</div>
+  </header>
+
+  <div class="search">
+    <input type="text" id="search" placeholder="Søk etter modell, f.eks. «Xiaomi Pro 2» eller «Ninebot Max»" autocomplete="off" />
+    <ul class="suggestions" id="suggestions" style="display:none;"></ul>
+  </div>
+
+  <div class="chips" id="chips"></div>
+
+  <div class="result" id="result"></div>
+
+  <footer>
+    ⚠️ <b>Viktig:</b> I Norge er det ulovlig å bruke en trimmet/oppgradert elsparkesykkel på offentlig vei, fortau og sykkelsti.
+    Lovlig grense er 20&nbsp;km/t og maks 250&nbsp;W. Trimming kan også gi tap av garanti, høyere ulykkesrisiko og bot.
+    Denne appen er kun til informasjon og for bruk på privat/lukket område.
+  </footer>
+</div>
+
+<script>
+const DB = [
+  {
+    id: "xiaomi-m365",
+    steps: [
+      "Lad sykkelen godt og last ned en flash-app på telefonen (f.eks. «ScooterHacking Utility», «m365 DownG» eller «XiaoFlasher»).",
+      "Slå på sykkelen og koble til den via Bluetooth inne i appen.",
+      "Les av og noter nåværende firmware-versjon (i tilfelle du må tilbake).",
+      "Velg en custom firmware / hastighetsprofil uten 20 km/t-sperre.",
+      "Start flashingen og IKKE rør sykkelen før den er ferdig (1–3 min).",
+      "Restart sykkelen, og test akselerasjon og fart forsiktig på privat, lukket område."
+    ],
+    name: "Mi Electric Scooter (M365)",
+    brand: "Xiaomi",
+    keywords: ["m365","mi","essential","1s","mi 1s"],
+    stockSpeed: "25 km/t (sperret til 20–25)",
+    trimmedSpeed: "~30 km/t",
+    motor: "250 W (topp ~500 W)",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "Custom firmware (m365 DownG / ScooterHacking)", tag: "App + PC", text: "Den vanligste metoden. Flash custom firmware via en hacke-app (f.eks. «m365 DownG», «ScooterHacking Utility» eller «XiaoFlasher») over Bluetooth. Lar deg fjerne fartssperre, justere akselerasjon, bremsekraft og rekkevidde." },
+      { title: "Endre region/hastighet i appen", tag: "Kun app", text: "Enkleste steg: bytt land til ett uten 20 km/t-sperre i Mi Home / Ninebot-appen. Gir litt høyere topphastighet uten å åpne sykkelen." }
+    ]
+  },
+  {
+    id: "xiaomi-pro2",
+    steps: [
+      "Last ned ScooterHacking Utility eller XiaoFlasher på telefonen.",
+      "Slå på sykkelen og koble til via Bluetooth.",
+      "Noter firmware-versjonen din i appen.",
+      "Velg en hastighetsprofil uten sperre (typisk 30–35 km/t for Pro 2).",
+      "Flash og vent til den er helt ferdig uten å røre sykkelen.",
+      "Restart og test akselerasjon/fart på privat område."
+    ],
+    name: "Mi Scooter Pro 2 / 1S / Essential",
+    brand: "Xiaomi",
+    keywords: ["pro 2","pro2","pro","1s","essential","mi pro"],
+    stockSpeed: "25 km/t",
+    trimmedSpeed: "30–35 km/t",
+    motor: "300 W (topp ~600 W)",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "Custom firmware (ScooterHacking Utility)", tag: "App + Bluetooth", text: "Flash CFW over Bluetooth med ScooterHacking Utility eller XiaoFlasher. Velg en hastighetsprofil uten sperre. Pro 2 trekker da typisk 30–35 km/t på flat vei." },
+      { title: "Eksternt batteri / spenningsoppgradering", tag: "Hardware", text: "Noen bytter til høyere-spennings batteri (krever matchende kontroller) for mer toppfart og rekkevidde. Avansert og kan ødelegge kontrolleren." }
+    ]
+  },
+  {
+    id: "xiaomi-4pro",
+    steps: [
+      "Åpne Mi Home / Xiaomi-appen og sjekk eksakt firmware-versjon.",
+      "Søk opp om XiaoFlasher (eller annet verktøy) støtter akkurat din versjon.",
+      "Er versjonen støttet: koble til via Bluetooth og velg en ulåst profil.",
+      "Er den låst: nøy deg med å bytte fra ECO/D til Sport-modus i appen.",
+      "Restart og test resultatet på privat område."
+    ],
+    name: "Xiaomi Electric Scooter 4 / 4 Pro",
+    brand: "Xiaomi",
+    keywords: ["4 pro","4pro","xiaomi 4","mi 4"],
+    stockSpeed: "25 km/t",
+    trimmedSpeed: "~30 km/t (begrenset)",
+    motor: "350–700 W",
+    status: "partial",
+    statusText: "Delvis — nyere firmware er låst",
+    methods: [
+      { title: "App-flashing (begrenset)", tag: "App", text: "Nyere Xiaomi-modeller har kryptert/signert firmware som gjør CFW vanskeligere. Verktøy som XiaoFlasher støtter noen versjoner, men ikke alle. Sjekk din eksakte firmware-versjon i appen først." },
+      { title: "Hastighetsprofil i appen", tag: "Kun app", text: "Du kan ofte øke fra ECO/D til Sport-modus, men ikke forbi fabrikkgrensen uten CFW." }
+    ]
+  },
+  {
+    id: "ninebot-es2",
+    steps: [
+      "Last ned ScooterHacking Utility på telefonen.",
+      "Slå på sykkelen og koble til via Bluetooth.",
+      "Velg en CFW/profil uten fartssperre.",
+      "(Valgfritt) Monter ekstra batteripakke for ES2→ES4-effekt og rekkevidde.",
+      "Flash, restart og test forsiktig på privat område."
+    ],
+    name: "Ninebot ES1 / ES2 / ES4",
+    brand: "Segway-Ninebot",
+    keywords: ["es1","es2","es4","ninebot es"],
+    stockSpeed: "25 km/t (ES4 30)",
+    trimmedSpeed: "~30 km/t",
+    motor: "300 W (ES4 ekstra batteri)",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "ScooterHacking Utility (CFW)", tag: "App + Bluetooth", text: "ES-serien støttes godt. Flash CFW for å heve fartssperre og endre profiler. ES4 med ekstra batteripakke gir mest." },
+      { title: "Ekstra batteripakke (ES2→ES4)", tag: "Hardware", text: "Klikk på et eksternt batteri for å doble rekkevidde og få litt mer kraft." }
+    ]
+  },
+  {
+    id: "ninebot-max",
+    steps: [
+      "Last ned ScooterHacking Utility eller en dedikert MAX-flasher.",
+      "Slå på MAX-en og koble til via Bluetooth.",
+      "Velg en hastighetsprofil uten sperre (typisk 30–37 km/t).",
+      "Flash og vent til den er helt ferdig uten å røre den.",
+      "Restart og test forsiktig på privat, lukket område."
+    ],
+    name: "Ninebot KickScooter MAX (G30)",
+    brand: "Segway-Ninebot",
+    keywords: ["max","g30","ninebot max","g30d","g30p"],
+    stockSpeed: "25 km/t",
+    trimmedSpeed: "30–37 km/t",
+    motor: "350 W (topp ~700 W)",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "Custom firmware (ScooterHacking / NinebotFlasher)", tag: "App + Bluetooth", text: "G30 MAX er en av de mest populære å trimme. Med CFW kommer den typisk opp i 30–37 km/t. Verktøy: ScooterHacking Utility eller dedikerte MAX-flashere." },
+      { title: "Sherlock / dashboard-mod", tag: "Hardware", text: "Bytt til et tredjeparts dashboard for låste menyer og mer kontroll på enkelte versjoner." }
+    ]
+  },
+  {
+    id: "ninebot-f",
+    steps: [
+      "Sjekk BLE-/firmware-versjon i Segway-Ninebot-appen.",
+      "Verifiser at ScooterHacking-verktøyet støtter akkurat din versjon (F40 er enklest).",
+      "Er den støttet: koble til via Bluetooth, velg ulåst profil og flash.",
+      "Er den låst: kun mulig å bytte kjøremodus i appen.",
+      "Restart og test på privat område."
+    ],
+    name: "Ninebot F-serie (F20/F25/F30/F40)",
+    brand: "Segway-Ninebot",
+    keywords: ["f20","f25","f30","f40","ninebot f"],
+    stockSpeed: "25 km/t",
+    trimmedSpeed: "~30 km/t (der mulig)",
+    motor: "300–350 W",
+    status: "partial",
+    statusText: "Delvis — versjonsavhengig",
+    methods: [
+      { title: "CFW der det støttes", tag: "App", text: "Noen F-modeller støttes av ScooterHacking-verktøy, andre har låst firmware. Du må sjekke din BLE-/firmware-versjon. F40 er enklest av dem." }
+    ]
+  },
+  {
+    id: "ninebot-gt",
+    steps: [
+      "Slå på sykkelen og hold inne riktig knapp for å sette den i Sport-modus.",
+      "Bekreft i menyen at en eventuell hastighetssperre er av.",
+      "Den er allerede svært rask fra fabrikk — bruk den kun på privat, lukket bane."
+    ],
+    name: "Segway GT1 / GT2 (SuperScooter)",
+    brand: "Segway-Ninebot",
+    keywords: ["gt1","gt2","superscooter","segway gt"],
+    stockSpeed: "70 km/t (GT2)",
+    trimmedSpeed: "Allerede ~70 km/t",
+    motor: "1500–3000 W",
+    status: "no",
+    statusText: "Allerede svært rask — ingen trimming nødvendig/mulig fra fabrikk",
+    methods: [
+      { title: "Allerede ulåst på privat område", tag: "—", text: "GT-serien er bygget for racing og går svært fort fra fabrikk når den settes i sportsmodus på privat eiendom. Det finnes ikke noe meningsfullt «trim» — den er allerede langt over lovlig grense." }
+    ]
+  },
+  {
+    id: "voi-tier",
+    steps: [
+      "Det finnes ingen praktisk eller lovlig måte å trimme en utleiesykkel.",
+      "Sykkelen styres i sanntid av utleiers servere med GPS, geofencing og fartssperre.",
+      "Forsøk på å åpne eller manipulere den regnes som tyveri/hærverk og spores — ikke gjør det."
+    ],
+    name: "Utleie-sparkesykkel (Voi / Tier / Ryde)",
+    brand: "Utleie",
+    keywords: ["voi","tier","ryde","bolt","utleie","leie"],
+    stockSpeed: "20 km/t",
+    trimmedSpeed: "Lar seg ikke trimme",
+    motor: "250–500 W",
+    status: "no",
+    statusText: "Kan IKKE trimmes",
+    methods: [
+      { title: "Sentralstyrt og sporet", tag: "—", text: "Utleie-sparkesykler styres av selskapets servere med GPS, geofencing og fartssperre i sanntid. Forsøk på å manipulere dem er tyveri/hærverk og spores. Dette går ikke an — og er ulovlig." }
+    ]
+  },
+  {
+    id: "kaabo",
+    steps: [
+      "Slå på sykkelen så displayet (QS-S4/EYE) lyser.",
+      "Hold inne MODE-knappen i ca. 2 sekunder for å åpne innstillinger; trykk MODE igjen for å gå inn i P-menyen (på noen modeller: hold av/på + MODE samtidig).",
+      "Bla med +/− til P-verdien for maks fart og hev den (sjekk «Kaabo P settings list» for din modell).",
+      "Sett single/dual motor og ønsket strømgrense (Amps) for kraft.",
+      "Hold MODE for å lagre og gå ut av menyen.",
+      "Restart sykkelen og test forsiktig på privat, lukket område."
+    ],
+    name: "Kaabo Mantis / Wolf",
+    brand: "Kaabo",
+    keywords: ["kaabo","mantis","wolf","wolf warrior"],
+    stockSpeed: "60–110 km/t",
+    trimmedSpeed: "Full effekt: 60–110 km/t",
+    motor: "2x 800–2000 W",
+    status: "yes",
+    statusText: "Kan trimmes (P-settings)",
+    methods: [
+      { title: "P-settings på displayet", tag: "Display", text: "Kaabo bruker EYE/QS-S4-display med skjulte P-innstillinger. Du kan endre fartsgrense, dual/single motor, akselerasjon og felter (Amps) direkte i menyen. Søk på «Kaabo P settings list» for din modell." }
+    ]
+  },
+  {
+    id: "dualtron",
+    steps: [
+      "Slå på sykkelen så Minimotors/EY3-displayet lyser.",
+      "Hold inne MODE-knappen i ca. 2 sekunder for å komme inn i P-innstillingene.",
+      "Velg P-verdien for maks fart og hev den (Dualtron har detaljerte P-verdier — sjekk listen for din modell).",
+      "Still inn akselerasjon, eco/turbo og single/dual motor etter ønske.",
+      "Lagre, gå ut og restart sykkelen.",
+      "Test forsiktig på privat, lukket område."
+    ],
+    name: "Dualtron (Thunder / Storm / Eagle)",
+    brand: "Minimotors",
+    keywords: ["dualtron","thunder","storm","eagle","minimotors"],
+    stockSpeed: "60–110 km/t",
+    trimmedSpeed: "Full effekt: 60–110 km/t",
+    motor: "2x 1000–3000 W",
+    status: "yes",
+    statusText: "Kan trimmes (P-settings)",
+    methods: [
+      { title: "P-settings via EY3/Minimotors-display", tag: "Display", text: "Dualtron har omfattende P-innstillinger på displayet: maks fart, akselerasjon, eco/turbo, single/dual motor og strømgrense. Ingen PC nødvendig — alt gjøres i menyen." }
+    ]
+  },
+  {
+    id: "ewheels-e1",
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Hold inne knappekombinasjonen for servicemeny (ofte modus/lys-knapp + på/av samtidig, hold i ca. 3–5 sekunder til menyen åpner seg).",
+      "Bla til innstillingen for fartsgrense / «speed limit».",
+      "Endre verdien fra 20 km/t til ønsket/maks.",
+      "Lagre (hold knappen) og gå ut av menyen.",
+      "Restart sykkelen og test på privat område — merk at liten motor gir begrenset gevinst."
+    ],
+    name: "eWheels E1",
+    brand: "eWheels",
+    keywords: ["ewheels e1","e-wheels e1","e1","ewheels"],
+    stockSpeed: "20 km/t (sperret)",
+    trimmedSpeed: "~25–30 km/t",
+    motor: "250–350 W",
+    status: "partial",
+    statusText: "Delvis — liten motor gir begrenset gevinst",
+    methods: [
+      { title: "Servicemeny / P-innstillinger på displayet", tag: "Display", text: "E1 er en lett bymodell. Sperren på 20 km/t er software, og kan ofte heves i den skjulte innstillingsmenyen (hold knappekombinasjon på displayet). Men siden motoren er liten (250–350 W), blir reell toppfart fortsatt lav — du merker mest forskjell i akselerasjon." }
+    ]
+  },
+  {
+    id: "ewheels-e2s",
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Hold inne knappekombinasjonen for servicemeny (typisk modus/lys-knapp + på/av samtidig, hold i ca. 3–5 sekunder til menyen åpner seg).",
+      "Bla til innstillingen for fartsgrense / «speed limit».",
+      "Endre verdien fra 20 km/t til ønsket/maks.",
+      "Lagre (hold knappen) og gå ut av menyen.",
+      "Restart sykkelen og test forsiktig på privat, lukket område."
+    ],
+    name: "eWheels E2S (V1)",
+    brand: "eWheels",
+    keywords: ["e2s","e2s v1","ewheels e2s","e-wheels e2s","e2s 2022"],
+    stockSpeed: "20 km/t (sperret, lovlig)",
+    trimmedSpeed: "~30–35 km/t",
+    motor: "350 W nominell (~500 W topp)",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "Skjult innstillingsmeny (P-settings) på displayet", tag: "Display", text: "E2S selges som «lovlig» med en software-sperre på 20 km/t. Hold inne knappekombinasjon (typisk modus/lys + av/på-knapp) for å åpne servicemenyen, og hev/fjern fartsgrensen. Motoren har mer å gå på enn 20 km/t." },
+      { title: "Be forhandler / verksted låse opp", tag: "Tjeneste", text: "Noen får sperren fjernet via verksted. Husk at sykkelen da ikke lenger er lovlig på offentlig vei." }
+    ]
+  },
+  {
+    id: "ewheels-e2s-v2",
+    steps: [
+      "Slå på sykkelen ved å holde inne av/på-knappen på displayet i ca. 2 sekunder.",
+      "Bytt til Sport-modus: DOBBELTKLIKK av/på-knappen raskt — displayet lyser RØDT (grønt = Eco/sakte, rødt = Sport/raskt).",
+      "Viser displayet et rødt hengelås-ikon (transportlås)? Skru lyset av og på 10+ ganger med av/på-knappen for å låse opp.",
+      "VIKTIG: E2S V2 har INGEN P-meny eller fartsgrense-innstilling — 20 km/t-sperren ligger låst i firmware, og eWheels fjerner den ikke.",
+      "Vil du faktisk over 20 km/t må selve kontrolleren byttes eller firmwaren flashes på et verksted (hardware-mod) — da er sykkelen ikke lenger lovlig og garantien faller bort."
+    ],
+    name: "eWheels E2S V2 (Standard)",
+    brand: "eWheels",
+    keywords: ["e2s v2","e2s v2 standard","ewheels e2s v2","e-wheels e2s v2","v2"],
+    stockSpeed: "20 km/t (sperret, lovlig)",
+    trimmedSpeed: "~35–40 km/t (kun hardware-mod)",
+    motor: "700 W (topp)",
+    status: "partial",
+    statusText: "Begrenset — firmware-låst, ingen P-meny",
+    methods: [
+      { title: "Sport-modus (det eneste displayet tillater)", tag: "Display", text: "E2S V2 har ingen skjult P-meny. Det eneste du styrer på displayet er kjøremodus: dobbeltklikk av/på-knappen for å bytte mellom Eco (grønt) og Sport (rødt). Sport gir maks det firmwaren tillater — men ikke forbi 20 km/t-sperren." },
+      { title: "Ekte trimming krever hardware", tag: "Hardware/verksted", text: "eWheels designer E2S V2 til å være lovlig og fjerner ikke sperren. For å faktisk passere 20 km/t må kontrolleren byttes eller firmwaren flashes hos et verksted. Avansert, ulovlig på vei og garantitap." }
+    ]
+  },
+  {
+    id: "ewheels-e2s-v2-pro",
+    steps: [
+      "Slå på sykkelen ved å holde inne av/på-knappen på displayet i ca. 2 sekunder.",
+      "Bytt til Sport-modus: DOBBELTKLIKK av/på-knappen raskt — displayet lyser RØDT (grønt = Eco/sakte, rødt = Sport/raskt).",
+      "Viser displayet et rødt hengelås-ikon (transportlås)? Skru lyset av og på 10+ ganger med av/på-knappen for å låse opp.",
+      "VIKTIG: E2S V2 PRO har INGEN P-meny eller fartsgrense-innstilling — 20 km/t-sperren ligger låst i firmware, og eWheels fjerner den ikke.",
+      "Vil du faktisk over 20 km/t må kontrolleren byttes eller firmwaren flashes på et verksted (hardware-mod) — da er sykkelen ikke lenger lovlig og garantien faller bort."
+    ],
+    name: "eWheels E2S V2 PRO",
+    brand: "eWheels",
+    keywords: ["e2s v2 pro","e2s pro","ewheels pro","e-wheels pro","v2 pro","pro"],
+    stockSpeed: "20 km/t (sperret, lovlig)",
+    trimmedSpeed: "~40–45 km/t (kun hardware-mod)",
+    motor: "1000 W (topp), 36V 12.8Ah",
+    status: "partial",
+    statusText: "Begrenset — firmware-låst, ingen P-meny",
+    methods: [
+      { title: "Sport-modus (det eneste displayet tillater)", tag: "Display", text: "Du har rett — PRO-versjonen har ingen skjult P-meny. Det eneste du styrer på displayet er kjøremodus: dobbeltklikk av/på-knappen for å bytte mellom Eco (grønt) og Sport (rødt). Sport gir maks det firmwaren tillater — men ikke forbi 20 km/t-sperren." },
+      { title: "Ekte trimming krever hardware", tag: "Hardware/verksted", text: "eWheels fjerner ikke sperren (sykkelen skal være lovlig). For å faktisk passere 20 km/t må kontrolleren byttes eller firmwaren flashes hos et verksted. 1000 W-motoren har mye å gå på, men dette er avansert, ulovlig på vei og gir garantitap." }
+    ]
+  },
+  {
+    id: "ewheels-e2s-v3",
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Prøv knappekombinasjonen for servicemeny (modus/lys-knapp + på/av samtidig, hold i ca. 3–5 sekunder til menyen åpner seg).",
+      "Åpner menyen seg: bla til fartsgrense / «speed limit» og hev verdien.",
+      "Åpner den seg IKKE: firmwaren er trolig låst på denne nyere generasjonen.",
+      "Lagre, restart og test forsiktig på privat område."
+    ],
+    name: "eWheels E2S V3-serien",
+    brand: "eWheels",
+    keywords: ["e2s v3","ewheels v3","e-wheels v3","v3"],
+    stockSpeed: "20 km/t (sperret, lovlig)",
+    trimmedSpeed: "~35–40 km/t (der mulig)",
+    motor: "Sterkere motor enn V2 (varierer)",
+    status: "partial",
+    statusText: "Delvis — nyere generasjon kan være låst",
+    methods: [
+      { title: "Sjekk servicemenyen på displayet", tag: "Display", text: "V3 er nyeste generasjon med sterkere motor og lengre rekkevidde. Sperren er fortsatt software, men nyere displayer/kontroller kan være mer låst. Prøv knappekombinasjon for servicemeny — virker det ikke, er firmwaren trolig låst." }
+    ]
+  },
+  {
+    id: "ewheels-e7",
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Hold inne knappekombinasjonen for servicemeny (modus/lys-knapp + på/av samtidig, hold i ca. 3–5 sekunder til menyen åpner seg).",
+      "Bla til innstillingen for fartsgrense / «speed limit» og hev verdien.",
+      "Sjekk at begge motorer (dual) er aktivert for full kraft.",
+      "Lagre (hold knappen) og gå ut av menyen.",
+      "Restart sykkelen og test svært forsiktig — dette er en kraftig dobbelmotor-sykkel."
+    ],
+    name: "eWheels E7",
+    brand: "eWheels",
+    keywords: ["e7","ewheels e7","e-wheels e7"],
+    stockSpeed: "20 km/t (sperret) — svært kraftig",
+    trimmedSpeed: "~50–60 km/t",
+    motor: "2 × 1200 W (dual motor)",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "Skjult innstillingsmeny / P-settings", tag: "Display", text: "E7 er en av eWheels' kraftigste med dobbel 1200 W-motor. Sperren på 20 km/t er rent kunstig i forhold til effekten. Åpne servicemenyen på displayet og hev fartsgrensen — potensialet her er stort." },
+      { title: "Single → dual motor", tag: "Innstilling", text: "Sjekk at begge motorer er aktivert i menyen for full kraft og akselerasjon." }
+    ]
+  },
+  {
+    id: "ewheels-e8",
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Hold inne knappekombinasjonen for servicemeny (modus/lys-knapp + på/av samtidig, hold i ca. 3–5 sekunder til menyen åpner seg).",
+      "Bla til innstillingen for fartsgrense / «speed limit» og hev verdien.",
+      "Sjekk eventuell dual-motor-innstilling for full kraft.",
+      "Lagre (hold knappen) og gå ut av menyen.",
+      "Restart sykkelen og test forsiktig på privat, lukket område."
+    ],
+    name: "eWheels E8",
+    brand: "eWheels",
+    keywords: ["e8","ewheels e8","e-wheels e8"],
+    stockSpeed: "20 km/t (sperret) — kraftig",
+    trimmedSpeed: "~45–55 km/t",
+    motor: "Kraftig (deler plattform med E7)",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "Skjult innstillingsmeny / P-settings", tag: "Display", text: "E8 deler manual og plattform med E7. Samme fremgangsmåte: åpne servicemenyen på displayet via knappekombinasjon og hev/fjern fartsgrensen. Motoreffekten ligger godt over lovlig grense." }
+    ]
+  },
+  {
+    id: "lyfco-2400",
+    steps: [
+      "Slå på sykkelen så displayet (QS-S4/EYE-type) lyser.",
+      "Hold inne MODE-knappen til innstillingsmenyen åpner seg, og gå videre til P-menyen.",
+      "Finn P-verdien for fartsgrense og sett den til maks.",
+      "Still hjuldiameter til 10\" så farten vises riktig.",
+      "Aktiver dual motor for full kraft.",
+      "Lagre, gå ut, restart og test svært forsiktig — denne går opptil ~70 km/t."
+    ],
+    name: "Lyfco Premium 2400W",
+    brand: "Lyfco",
+    keywords: ["lyfco","lyfco premium","lyfco 2400","2400w","2400","premium 2400"],
+    stockSpeed: "Opptil 70 km/t",
+    trimmedSpeed: "Full effekt: ~70 km/t",
+    motor: "2 × 1200 W (dual), 48V LG 18Ah",
+    status: "yes",
+    statusText: "Allerede svært rask — låses opp via display",
+    methods: [
+      { title: "P-innstillinger på displayet (QS-S4/EYE-type)", tag: "Display", text: "Lyfco 2400W går allerede opptil 70 km/t i full modus. Ved levering kan den ha en software-fartssperre. Åpne P-menyen på displayet (hold knappekombinasjon, ofte modus + på/av) og endre P-verdien for fartsgrense, samt sett riktig hjuldiameter (10\") så fartsavlesningen stemmer." },
+      { title: "Single → dual motor", tag: "Innstilling", text: "Aktiver begge motorer i menyen for full kraft og akselerasjon. Dual-motor gir mest, men bruker mer batteri." }
+    ]
+  },
+  {
+    id: "kukirin-g2-master",
+    name: "Kukirin G2 Master",
+    brand: "Kukirin",
+    keywords: ["kukirin","g2 master","kugoo","master"],
+    stockSpeed: "20–25 km/t (EU-sperret)",
+    trimmedSpeed: "~60 km/t",
+    motor: "2 × 1000 W (dual), 52V 20.8Ah",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "Innstillingsmeny / P-settings på displayet", tag: "Display", text: "EU-modellene leveres sperret til 20–25 km/t, men dual 1000 W-motoren gir ~60 km/t ulåst. Åpne displayets innstillingsmeny (touch: tannhjul-ikon, ellers hold MODE/strøm) og hev/fjern fartsgrensen. Aktiver dual motor for full kraft." }
+    ],
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Lås opp full fart: hold inne BREMSEHENDELEN og DOBBELTKLIKK av/på-knappen (G2 Master / Pro / Max-metoden) til kanten på displayet blinker. Gjenta for å skru sperren på igjen.",
+      "Vil du justere mer: trykk av/på-knappen 3 GANGER raskt for å åpne P-menyen (P1–PC). Bla med av/på, endre med Mode/Set. P1 = enhet (1 = km/h), P3 = hjulstørrelse (2 = 10\"), PA = akselerasjon (1–5).",
+      "Aktiver dual motor om displayet har et eget motor-valg, for full kraft.",
+      "Lagre ved å skru sykkelen av og på.",
+      "Test svært forsiktig på privat, lukket område — dette er en kraftig dual-motor."
+    ]
+  },
+  {
+    id: "kukirin-g2",
+    name: "Kukirin G2",
+    brand: "Kukirin",
+    keywords: ["kukirin g2","g2","kugoo g2"],
+    stockSpeed: "20–25 km/t (EU-sperret)",
+    trimmedSpeed: "~45 km/t",
+    motor: "800 W (topp 1200 W), 48V 15Ah",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "Innstillingsmeny / P-settings på displayet", tag: "Display", text: "Enkeltmotor med god effekt. Åpne displayets innstillingsmeny og hev/fjern fartsgrensen, eller bytt region bort fra EU/ABE. Ulåst gir ~45 km/t." }
+    ],
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Åpne innstillingsmenyen (tannhjul-ikon på touch-display, ellers hold MODE/strøm).",
+      "Finn «Speed limit»/hastighet og hev verdien (eller bytt region fra EU).",
+      "Lagre og gå ut av menyen.",
+      "Restart og test forsiktig på privat område."
+    ]
+  },
+  {
+    id: "kukirin-g2-pro",
+    name: "Kukirin G2 Pro",
+    brand: "Kukirin",
+    keywords: ["kukirin g2 pro","g2 pro","kugoo g2 pro"],
+    stockSpeed: "20–25 km/t (EU-sperret)",
+    trimmedSpeed: "~45 km/t",
+    motor: "600 W (topp 1000 W), 48V 15.6Ah",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "Innstillingsmeny / P-settings på displayet", tag: "Display", text: "Pendlermodell. Hev fartsgrensen i displayets innstillingsmeny eller bytt region fra EU/ABE for å nå ~45 km/t." }
+    ],
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Åpne P-menyen: trykk av/på-knappen 3 GANGER raskt etter hverandre mens sykkelen står stille (displayet viser P1). Bla med av/på-knappen, endre verdier med Mode/Set. Nyttige: P1 = enhet (1 = km/h), P3 = hjulstørrelse (2 = 10\"). Lagre ved å skru av og på.",
+      "Lås opp full fart: hold inne BREMSEHENDELEN og klikk av/på-knappen raskt 2–4 ganger til kanten på displayet blinker (sperren slås av/på). Gjenta for å skru sperren på igjen.",
+      "Lagre og gå ut.",
+      "Restart og test forsiktig på privat område."
+    ]
+  },
+  {
+    id: "kukirin-g2-max",
+    name: "Kukirin G2 Max",
+    brand: "Kukirin",
+    keywords: ["kukirin g2 max","g2 max","kugoo g2 max"],
+    stockSpeed: "20–25 km/t (EU-sperret)",
+    trimmedSpeed: "~55 km/t",
+    motor: "1000 W (topp 1200 W), 48V 20.8Ah",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "Innstillingsmeny / P-settings på displayet", tag: "Display", text: "Kraftig enkeltmotor. Hev/fjern fartsgrensen i innstillingsmenyen eller bytt region fra EU/ABE. Ulåst gir ~55 km/t." }
+    ],
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Åpne P-menyen: trykk av/på-knappen 3 GANGER raskt etter hverandre mens sykkelen står stille (displayet viser P1). Bla med av/på-knappen, endre verdier med Mode/Set. Nyttige: P1 = enhet (1 = km/h), P3 = hjulstørrelse (2 = 10\"). Lagre ved å skru av og på.",
+      "Lås opp full fart: hold inne BREMSEHENDELEN og klikk av/på-knappen raskt 2–4 ganger til kanten på displayet blinker (sperren slås av/på). Gjenta for å skru sperren på igjen.",
+      "Lagre og gå ut.",
+      "Restart og test forsiktig på privat område."
+    ]
+  },
+  {
+    id: "kukirin-g3",
+    name: "Kukirin G3",
+    brand: "Kukirin",
+    keywords: ["kukirin g3","g3","kugoo g3"],
+    stockSpeed: "20–25 km/t (EU-sperret)",
+    trimmedSpeed: "~50 km/t",
+    motor: "1200 W (topp 1450 W), 52V 18Ah",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "Innstillingsmeny / P-settings på displayet", tag: "Display", text: "Stor 10–11\" modell. Hev/fjern fartsgrensen i innstillingsmenyen eller bytt region fra EU/ABE. Ulåst gir ~50 km/t." }
+    ],
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Åpne P-menyen: trykk av/på-knappen 3 GANGER raskt etter hverandre mens sykkelen står stille (displayet viser P1). Bla med av/på-knappen, endre verdier med Mode/Set. Nyttige: P1 = enhet (1 = km/h), P3 = hjulstørrelse (2 = 10\"). Lagre ved å skru av og på.",
+      "Lås opp full fart: hold inne BREMSEHENDELEN og klikk av/på-knappen raskt 2–4 ganger til kanten på displayet blinker (sperren slås av/på). Gjenta for å skru sperren på igjen.",
+      "Lagre og gå ut.",
+      "Restart og test forsiktig på privat område."
+    ]
+  },
+  {
+    id: "kukirin-g3-pro",
+    name: "Kukirin G3 Pro",
+    brand: "Kukirin",
+    keywords: ["kukirin g3 pro","g3 pro","kugoo g3 pro"],
+    stockSpeed: "20–25 km/t (EU-sperret)",
+    trimmedSpeed: "~65 km/t",
+    motor: "2 × 1200 W (dual), 52V 23.4Ah",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "Innstillingsmeny / P-settings på displayet", tag: "Display", text: "Dual 1200 W gir mye krefter. Hev/fjern fartsgrensen i innstillingsmenyen, bytt region fra EU/ABE og aktiver dual motor. Ulåst gir ~65 km/t." }
+    ],
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Åpne P-menyen: trykk av/på-knappen 3 GANGER raskt etter hverandre mens sykkelen står stille (displayet viser P1). Bla med av/på-knappen, endre verdier med Mode/Set. Nyttige: P1 = enhet (1 = km/h), P3 = hjulstørrelse (2 = 10\"). Lagre ved å skru av og på.",
+      "Lås opp full fart: hold inne BREMSEHENDELEN og klikk av/på-knappen raskt 2–4 ganger til kanten på displayet blinker (sperren slås av/på). Gjenta for å skru sperren på igjen.",
+      "Aktiver dual motor for full kraft.",
+      "Lagre, gå ut og restart.",
+      "Test svært forsiktig på privat, lukket område."
+    ]
+  },
+  {
+    id: "kukirin-g4",
+    name: "Kukirin G4",
+    brand: "Kukirin",
+    keywords: ["kukirin g4","g4","kugoo g4"],
+    stockSpeed: "20–25 km/t (EU-sperret)",
+    trimmedSpeed: "~70 km/t",
+    motor: "2000 W (topp 2400 W), 60V 20Ah",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "Innstillingsmeny / P-settings på displayet", tag: "Display", text: "Stor offroad-modell med kraftig motor. Hev/fjern fartsgrensen i innstillingsmenyen eller bytt region fra EU/ABE. Ulåst gir ~70 km/t." }
+    ],
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Åpne P-menyen: trykk av/på-knappen 3 GANGER raskt etter hverandre mens sykkelen står stille (displayet viser P1). Bla med av/på-knappen, endre verdier med Mode/Set. Nyttige: P1 = enhet (1 = km/h), P3 = hjulstørrelse (2 = 10\"). Lagre ved å skru av og på.",
+      "Lås opp full fart: hold inne BREMSEHENDELEN og klikk av/på-knappen raskt 2–4 ganger til kanten på displayet blinker (sperren slås av/på). Gjenta for å skru sperren på igjen.",
+      "Lagre, gå ut og restart.",
+      "Test svært forsiktig på privat, lukket område."
+    ]
+  },
+  {
+    id: "kukirin-g4-max",
+    name: "Kukirin G4 Max",
+    brand: "Kukirin",
+    keywords: ["kukirin g4 max","g4 max","kugoo g4 max"],
+    stockSpeed: "20–25 km/t (EU-sperret)",
+    trimmedSpeed: "~86 km/t",
+    motor: "2 × 1600 W (dual), 60V 35.2Ah",
+    status: "yes",
+    statusText: "Kan trimmes — ekstremt rask",
+    methods: [
+      { title: "Innstillingsmeny / P-settings på displayet", tag: "Display", text: "Toppmodellen med dual 1600 W og 12\" hjul. Hev/fjern fartsgrensen, bytt region fra EU/ABE og aktiver dual motor. Ulåst nærmer den seg ~86 km/t — kun for erfarne på lukket bane." }
+    ],
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Åpne P-menyen: trykk av/på-knappen 3 GANGER raskt etter hverandre mens sykkelen står stille (displayet viser P1). Bla med av/på-knappen, endre verdier med Mode/Set. Nyttige: P1 = enhet (1 = km/h), P3 = hjulstørrelse (2 = 10\"). Lagre ved å skru av og på.",
+      "Lås opp full fart: hold inne BREMSEHENDELEN og klikk av/på-knappen raskt 2–4 ganger til kanten på displayet blinker (sperren slås av/på). Gjenta for å skru sperren på igjen.",
+      "Aktiver dual motor for full kraft.",
+      "Lagre, gå ut og restart.",
+      "Test ekstremt forsiktig — dette er en svært rask sykkel, kun for lukket bane med verneutstyr."
+    ]
+  },
+  {
+    id: "kukirin-m4",
+    name: "Kukirin M4 / M4 Pro / M4 Max",
+    brand: "Kukirin",
+    keywords: ["kukirin m4","m4","m4 pro","m4 max","kugoo m4"],
+    stockSpeed: "20–25 km/t (EU-sperret)",
+    trimmedSpeed: "~45 km/t",
+    motor: "800 W (topp 1000 W), 48V 18.2Ah",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "Innstillingsmeny / P-settings på displayet", tag: "Display", text: "M-serien er allround-bymodeller. Hev/fjern fartsgrensen i innstillingsmenyen eller bytt region fra EU/ABE. Ulåst gir ~45 km/t." }
+    ],
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Åpne P-menyen: trykk av/på-knappen 3 GANGER raskt etter hverandre mens sykkelen står stille (displayet viser P1). Bla med av/på-knappen, endre verdier med Mode/Set. Nyttige: P1 = enhet (1 = km/h), P3 = hjulstørrelse (2 = 10\"). Lagre ved å skru av og på.",
+      "Lås opp full fart: hold inne BREMSEHENDELEN og klikk av/på-knappen raskt 2–4 ganger til kanten på displayet blinker (sperren slås av/på). Gjenta for å skru sperren på igjen.",
+      "Lagre og gå ut.",
+      "Restart og test forsiktig på privat område."
+    ]
+  },
+  {
+    id: "kukirin-c1-pro",
+    name: "Kukirin C1 Pro",
+    brand: "Kukirin",
+    keywords: ["kukirin c1","c1 pro","c1","kugoo c1"],
+    stockSpeed: "20 km/t (sperret)",
+    trimmedSpeed: "~25–30 km/t",
+    motor: "~350 W",
+    status: "partial",
+    statusText: "Delvis — liten motor gir begrenset gevinst",
+    methods: [
+      { title: "Innstillingsmeny på displayet", tag: "Display", text: "C1 Pro er en lett, rimelig bymodell. Du kan ofte heve fartsgrensen i displayets innstillingsmeny, men den lille motoren begrenser hvor mye toppfart du faktisk får." }
+    ],
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Lås opp fart: hold inne BREMSEHENDELEN og klikk av/på-knappen raskt 2–4 ganger til kanten på displayet blinker.",
+      "P-meny om du vil justere: trykk av/på-knappen 3 ganger raskt (P1–PC). P1 = enhet (1 = km/h), P3 = hjulstørrelse.",
+      "Lagre, gå ut og restart.",
+      "Test på privat område — forvent moderat gevinst."
+    ]
+  },
+  {
+    id: "kukirin-v-serie",
+    name: "Kukirin V1 / V2 / V3 (sittemodell)",
+    brand: "Kukirin",
+    keywords: ["kukirin v1","kukirin v2","kukirin v3","v1","v2","v3","sittemodell","sete"],
+    stockSpeed: "20–25 km/t (EU-sperret)",
+    trimmedSpeed: "~40–45 km/t (varierer)",
+    motor: "500–1000 W (modellavhengig)",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "Innstillingsmeny / P-settings på displayet", tag: "Display", text: "V-serien er sittemodeller (moped-stil). Hev/fjern fartsgrensen i displayets innstillingsmeny eller bytt region fra EU/ABE. Faktisk toppfart avhenger av motorvarianten i din modell." }
+    ],
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Åpne P-menyen: trykk av/på-knappen 3 GANGER raskt etter hverandre mens sykkelen står stille (displayet viser P1). Bla med av/på-knappen, endre verdier med Mode/Set. Nyttige: P1 = enhet (1 = km/h), P3 = hjulstørrelse (2 = 10\"). Lagre ved å skru av og på.",
+      "Lås opp full fart: hold inne BREMSEHENDELEN og klikk av/på-knappen raskt 2–4 ganger til kanten på displayet blinker (sperren slås av/på). Gjenta for å skru sperren på igjen.",
+      "Lagre, gå ut og restart.",
+      "Test forsiktig på privat, lukket område."
+    ]
+  },
+  {
+    id: "bydue-a3",
+    name: "Bydue A3",
+    brand: "Bydue",
+    keywords: ["bydue a3","a3","by due a3","bydue"],
+    stockSpeed: "20 km/t (sperret, lovlig)",
+    trimmedSpeed: "~55 km/t",
+    motor: "2 × 1000 W (dual), 52V 20.8Ah",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "Fjern fartsbegrensning i displaymenyen", tag: "Display", text: "Bydue oppgir selv «20 km/t med fartsbegrensning / 55 km/t uten». Sperren er rent software i displayet. Gå inn i innstillingsmenyen og skru den av for å frigjøre dual 1000 W-motoren." }
+    ],
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Gå inn i displayets innstillingsmeny (hold knappekombinasjon / via menyknappen).",
+      "Finn fartsbegrensningen og skru den av / hev fra 20 km/t.",
+      "Sett dual motor og full effekt der det finnes.",
+      "Lagre, gå ut og restart.",
+      "Test forsiktig på privat område — uten sperre går den ~55 km/t."
+    ]
+  },
+  {
+    id: "bydue-a2",
+    name: "Bydue A2",
+    brand: "Bydue",
+    keywords: ["bydue a2","a2","by due a2"],
+    stockSpeed: "20 km/t (sperret, lovlig)",
+    trimmedSpeed: "~45 km/t",
+    motor: "2 × 600 W (dual), 48V 15Ah",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "Fjern fartsbegrensning i displaymenyen", tag: "Display", text: "Bydue oppgir «20 km/t med fartsbegrensning / 45 km/t uten». Skru av sperren i displayets innstillingsmeny for å frigjøre dobbeltmotoren." }
+    ],
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Gå inn i displayets innstillingsmeny (hold knappekombinasjon / via menyknappen).",
+      "Finn fartsbegrensningen og skru den av / hev fra 20 km/t.",
+      "Sett dual motor der det finnes.",
+      "Lagre, gå ut og restart.",
+      "Test forsiktig på privat område — uten sperre går den ~45 km/t."
+    ]
+  },
+  {
+    id: "bydue-3-0",
+    name: "Bydue 3.0+D",
+    brand: "Bydue",
+    keywords: ["bydue 3.0","3.0","3.0+d","bydue 3","by due 3.0"],
+    stockSpeed: "20 km/t (sperret, lovlig)",
+    trimmedSpeed: "~40–50 km/t",
+    motor: "Kraftig (lang rekkevidde, ~70 km)",
+    status: "yes",
+    statusText: "Kan trimmes",
+    methods: [
+      { title: "Fjern fartsbegrensning i displaymenyen", tag: "Display", text: "Bydue-modell med stor rekkevidde (~70 km). Sperren på 20 km/t er software og kan fjernes i displayets innstillingsmeny. Faktisk toppfart avhenger av motorvarianten." }
+    ],
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Gå inn i displayets innstillingsmeny (hold knappekombinasjon / via menyknappen).",
+      "Finn fartsbegrensningen og skru den av / hev fra 20 km/t.",
+      "Lagre, gå ut og restart.",
+      "Test forsiktig på privat, lukket område."
+    ]
+  },
+  {
+    id: "bydue-s1",
+    name: "Bydue S1",
+    brand: "Bydue",
+    keywords: ["bydue s1","s1","by due s1"],
+    stockSpeed: "20 km/t (sperret, lovlig)",
+    trimmedSpeed: "~30–40 km/t (varierer)",
+    motor: "Enkeltmotor, IP67-vanntett",
+    status: "partial",
+    statusText: "Delvis — avhengig av display/firmware",
+    methods: [
+      { title: "Sjekk fartsbegrensning i displaymenyen", tag: "Display", text: "Innstegsmodell med IP67-vanntetting og NFC. Sperren kan ofte heves i displayets innstillingsmeny, men gevinsten er mindre enn på dual-motor-modellene A2/A3." }
+    ],
+    steps: [
+      "Slå på sykkelen så displayet lyser.",
+      "Gå inn i displayets innstillingsmeny (hold knappekombinasjon / via menyknappen).",
+      "Finn fartsbegrensningen og hev/skru den av hvis mulig.",
+      "Lagre, gå ut og restart.",
+      "Test forsiktig på privat område."
+    ]
+  },
+  {
+    id: "generic-cheap",
+    steps: [
+      "Slå på sykkelen og se hvilket display du har (S866, S830, QS-S4 e.l.).",
+      "Åpne P-menyen: hold «+» og «−» inne samtidig i ca. 2 sekunder (S866/S830-display), eller hold «på/av» + «modus» sammen. Bekreft med på/av-knappen.",
+      "Finn fartsgrense-parameteren (ofte P09 eller P15) og endre verdien.",
+      "Sjekk at hjuldiameter-verdien stemmer med dekkene dine så farten vises riktig.",
+      "Lagre og gå ut; restart og test på privat område.",
+      "Har displayet ingen P-meny: se etter en fysisk «speed limit»-ledning i kontrolleren (avansert og risikabelt)."
+    ],
+    name: "Billig/ukjent merke (Aliexpress, supermarked, o.l.)",
+    brand: "Generisk",
+    keywords: ["billig","ukjent","aliexpress","ukjent merke","no name","generisk"],
+    stockSpeed: "20–25 km/t",
+    trimmedSpeed: "~30 km/t (varierer)",
+    motor: "250–350 W",
+    status: "partial",
+    statusText: "Kanskje — avhengig av kontroller og display",
+    methods: [
+      { title: "Sjekk for P-settings på displayet", tag: "Display", text: "Mange billige sykler bruker standard kinesiske displayer (S866, S830, QS-S4). Hold inn knappekombinasjoner (ofte tenn + strøm) for å åpne P-meny der du kan endre fartsgrense (ofte P09 eller P15) og hjuldiameter." },
+      { title: "Klipp/koble fartsbegrenser-ledning", tag: "Hardware", text: "Enkelte enkle modeller har en fysisk «speed limit»-ledning i kontrolleren som kan kobles fra. Risikabelt og varierer — kun for de som vet hva de gjør." }
+    ]
+  }
+];
+
+const searchEl = document.getElementById("search");
+const sugEl = document.getElementById("suggestions");
+const resultEl = document.getElementById("result");
+const chipsEl = document.getElementById("chips");
+
+// Populer hurtigvalg
+["eWheels E2S V2", "Kukirin G2 Master", "Bydue A3", "Xiaomi Pro 2", "Ninebot Max", "Dualtron", "Kaabo", "Voi / utleie"].forEach(label => {
+  const c = document.createElement("span");
+  c.className = "chip";
+  c.textContent = label;
+  c.onclick = () => { searchEl.value = label; doSearch(label, true); };
+  chipsEl.appendChild(c);
+});
+
+// Gir en relevans-score så den mest presise modellen alltid rangeres først.
+function scoreModel(m, q) {
+  const name = m.name.toLowerCase();
+  let best = 0;
+  if (name === q) best = Math.max(best, 100);
+  else if (name.startsWith(q)) best = Math.max(best, 78);
+  else if (name.includes(q)) best = Math.max(best, 48);
+  for (const k of m.keywords) {
+    if (k === q) best = Math.max(best, 95);
+    else if (k.startsWith(q)) best = Math.max(best, 70);
+    else if (k.includes(q)) best = Math.max(best, 45);
+    else if (q.includes(k)) best = Math.max(best, 18 + k.length); // lengre nøkkelord = mer spesifikt
+  }
+  if (m.brand.toLowerCase().includes(q)) best = Math.max(best, 30);
+  return best;
+}
+
+function matches(query) {
+  const q = query.toLowerCase().trim();
+  if (!q) return [];
+  return DB
+    .map(m => ({ m, s: scoreModel(m, q) }))
+    .filter(x => x.s > 0)
+    .sort((a, b) => b.s - a.s)
+    .map(x => x.m);
+}
+
+let activeIdx = -1;
+function renderSuggestions(list) {
+  if (!list.length) { sugEl.style.display = "none"; return; }
+  sugEl.innerHTML = "";
+  list.forEach((m, i) => {
+    const li = document.createElement("li");
+    li.innerHTML = `${m.name} <span class="brand">— ${m.brand}</span>`;
+    li.onclick = () => { searchEl.value = m.name; show(m); sugEl.style.display = "none"; };
+    if (i === activeIdx) li.classList.add("active");
+    sugEl.appendChild(li);
+  });
+  sugEl.style.display = "block";
+}
+
+function badgeClass(status) { return status; }
+
+function show(m) {
+  const legal = `<div class="legal">⚠️ <b>Lovlig grense i Norge:</b> 20 km/t og maks 250 W motoreffekt. En trimmet sykkel er <b>ulovlig</b> å bruke på vei, fortau og sykkelsti — du risikerer bot, tap av forsikring og ansvar ved ulykke. Bruk kun på privat, lukket område.</div>`;
+
+  const methodsHtml = m.methods.map(me => `
+    <div class="method">
+      <h4>${me.title} <span class="tag">· ${me.tag}</span></h4>
+      <div>${me.text}</div>
+    </div>`).join("");
+
+  resultEl.innerHTML = `
+    <div class="card">
+      <div class="model-name">${m.name}</div>
+      <div class="model-brand">${m.brand}</div>
+      <span class="badge ${badgeClass(m.status)}">
+        ${m.status === "yes" ? "✅" : m.status === "partial" ? "🟡" : "⛔"} ${m.statusText}
+      </span>
+      <div class="spec">
+        <div><div class="label">Toppfart (standard)</div><div class="val">${m.stockSpeed}</div></div>
+        <div class="trimmed"><div class="label">⚡ Toppfart trimmet</div><div class="val">${m.trimmedSpeed || "—"}</div></div>
+        <div><div class="label">Motor</div><div class="val">${m.motor}</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Slik gjør du det</h3>
+      ${methodsHtml}
+    </div>
+    ${m.steps ? `<div class="card">
+      <h3>Steg for steg</h3>
+      <ol class="steps">${m.steps.map(s => `<li>${s}</li>`).join("")}</ol>
+    </div>` : ""}
+    ${legal}
+  `;
+  resultEl.style.display = "block";
+}
+
+function doSearch(q, pickFirst) {
+  activeIdx = -1;
+  const list = matches(q);
+  if (pickFirst && list.length) { show(list[0]); sugEl.style.display = "none"; return; }
+  renderSuggestions(list);
+  if (!q.trim()) {
+    resultEl.style.display = "none";
+  }
+}
+
+searchEl.addEventListener("input", e => doSearch(e.target.value, false));
+searchEl.addEventListener("keydown", e => {
+  const list = matches(searchEl.value);
+  if (e.key === "ArrowDown") { activeIdx = Math.min(activeIdx + 1, list.length - 1); renderSuggestions(list); e.preventDefault(); }
+  else if (e.key === "ArrowUp") { activeIdx = Math.max(activeIdx - 1, 0); renderSuggestions(list); e.preventDefault(); }
+  else if (e.key === "Enter") {
+    if (activeIdx >= 0 && list[activeIdx]) { searchEl.value = list[activeIdx].name; show(list[activeIdx]); sugEl.style.display = "none"; }
+    else doSearch(searchEl.value, true);
+  }
+});
+document.addEventListener("click", e => {
+  if (!sugEl.contains(e.target) && e.target !== searchEl) sugEl.style.display = "none";
+});
+</script>
+</body>
+</html>
